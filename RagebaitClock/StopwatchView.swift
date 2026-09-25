@@ -79,10 +79,12 @@ struct StopwatchView: View {
                     // Both display the numbers.
                     TabView {
                         DigitalReadout(elapsed: elapsed)
+                            .padding(.bottom, 34)
                         AnalogStopwatchFace(elapsed: elapsed)
+                            .padding(.bottom, 34)
                     }
                     .tabViewStyle(.page(indexDisplayMode: .always))
-                    .frame(height: 300)
+                    .frame(height: 320)
 
                     controls
 

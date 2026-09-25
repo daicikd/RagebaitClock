@@ -84,6 +84,31 @@ extension WakeAlarm {
         ) ?? Date()
     }
 
+    /// The next date this alarm will fire, or nil if it's disabled. Used to
+    /// order the list by which alarm rings soonest.
+    func nextFireDate(after now: Date = Date(), calendar: Calendar = .current) -> Date? {
+        guard isEnabled else { return nil }
+
+        let base = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: now) ?? now
+
+        if repeatDays.isEmpty {
+            // One-shot: today if the time is still ahead, otherwise tomorrow.
+            return base > now ? base : calendar.date(byAdding: .day, value: 1, to: base)
+        }
+
+        // Repeating: the nearest upcoming day whose weekday is selected.
+        // Calendar weekdays are 1 = Sunday ... 7 = Saturday, matching repeatDays.
+        for offset in 0...7 {
+            guard
+                let day = calendar.date(byAdding: .day, value: offset, to: base),
+                day > now,
+                repeatDays.contains(calendar.component(.weekday, from: day))
+            else { continue }
+            return day
+        }
+        return nil
+    }
+
     /// A short human-readable summary of the repeat schedule.
     var repeatDescription: String {
         if repeatDays.isEmpty {

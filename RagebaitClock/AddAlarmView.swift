@@ -70,7 +70,7 @@ struct AddAlarmView: View {
                 Section {
                     Toggle("Crazy Mode", isOn: $isCrazyMode)
                 } footer: {
-                    Text("When on, you'll have to complete a wake-up mission to stop the alarm. Missions arrive in a later update.")
+                    Text("When this alarm rings, you'll have to complete a wake-up mission to stop it — and it keeps coming back until you do.")
                 }
             }
             .navigationTitle(existing == nil ? "Add Alarm" : "Edit Alarm")

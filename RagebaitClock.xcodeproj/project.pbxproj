@@ -6,8 +6,41 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		FDE5EA7F30608A14005EE1E7 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FDE5EA7E30608A14005EE1E7 /* WidgetKit.framework */; };
+		FDE5EA8130608A14005EE1E7 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FDE5EA8030608A14005EE1E7 /* SwiftUI.framework */; };
+		FDE5EA9230608A15005EE1E7 /* RagebaitClockWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FDE5EA7C30608A14005EE1E7 /* RagebaitClockWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		FDE5EA9030608A15005EE1E7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FD228557305F300300602543 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FDE5EA7B30608A14005EE1E7;
+			remoteInfo = RagebaitClockWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		FDE5EA9730608A15005EE1E7 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				FDE5EA9230608A15005EE1E7 /* RagebaitClockWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		FD22855F305F300300602543 /* RagebaitClock.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RagebaitClock.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FDE5EA7C30608A14005EE1E7 /* RagebaitClockWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RagebaitClockWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FDE5EA7E30608A14005EE1E7 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		FDE5EA8030608A14005EE1E7 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -18,6 +51,20 @@
 			);
 			target = FD22855E305F300300602543 /* RagebaitClock */;
 		};
+		FDE5EA9630608A15005EE1E7 /* Exceptions for "RagebaitClockWidget" folder in "RagebaitClockWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = FDE5EA7B30608A14005EE1E7 /* RagebaitClockWidgetExtension */;
+		};
+		FDE5EA9930608B66005EE1E7 /* Exceptions for "RagebaitClock" folder in "RagebaitClockWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				RagebaitAlarmMetadata.swift,
+			);
+			target = FDE5EA7B30608A14005EE1E7 /* RagebaitClockWidgetExtension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -25,8 +72,17 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				FDE5EA49305F3682005EE1E7 /* Exceptions for "RagebaitClock" folder in "RagebaitClock" target */,
+				FDE5EA9930608B66005EE1E7 /* Exceptions for "RagebaitClock" folder in "RagebaitClockWidgetExtension" target */,
 			);
 			path = RagebaitClock;
+			sourceTree = "<group>";
+		};
+		FDE5EA8230608A14005EE1E7 /* RagebaitClockWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				FDE5EA9630608A15005EE1E7 /* Exceptions for "RagebaitClockWidget" folder in "RagebaitClockWidgetExtension" target */,
+			);
+			path = RagebaitClockWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -39,6 +95,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FDE5EA7930608A14005EE1E7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FDE5EA8130608A14005EE1E7 /* SwiftUI.framework in Frameworks */,
+				FDE5EA7F30608A14005EE1E7 /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -46,6 +111,8 @@
 			isa = PBXGroup;
 			children = (
 				FD228561305F300300602543 /* RagebaitClock */,
+				FDE5EA8230608A14005EE1E7 /* RagebaitClockWidget */,
+				FDE5EA7D30608A14005EE1E7 /* Frameworks */,
 				FD228560305F300300602543 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -54,8 +121,18 @@
 			isa = PBXGroup;
 			children = (
 				FD22855F305F300300602543 /* RagebaitClock.app */,
+				FDE5EA7C30608A14005EE1E7 /* RagebaitClockWidgetExtension.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		FDE5EA7D30608A14005EE1E7 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				FDE5EA7E30608A14005EE1E7 /* WidgetKit.framework */,
+				FDE5EA8030608A14005EE1E7 /* SwiftUI.framework */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -68,10 +145,12 @@
 				FD22855B305F300300602543 /* Sources */,
 				FD22855C305F300300602543 /* Frameworks */,
 				FD22855D305F300300602543 /* Resources */,
+				FDE5EA9730608A15005EE1E7 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				FDE5EA9130608A15005EE1E7 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				FD228561305F300300602543 /* RagebaitClock */,
@@ -82,6 +161,28 @@
 			productName = RagebaitClock;
 			productReference = FD22855F305F300300602543 /* RagebaitClock.app */;
 			productType = "com.apple.product-type.application";
+		};
+		FDE5EA7B30608A14005EE1E7 /* RagebaitClockWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FDE5EA9330608A15005EE1E7 /* Build configuration list for PBXNativeTarget "RagebaitClockWidgetExtension" */;
+			buildPhases = (
+				FDE5EA7830608A14005EE1E7 /* Sources */,
+				FDE5EA7930608A14005EE1E7 /* Frameworks */,
+				FDE5EA7A30608A14005EE1E7 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				FDE5EA8230608A14005EE1E7 /* RagebaitClockWidget */,
+			);
+			name = RagebaitClockWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = RagebaitClockWidgetExtension;
+			productReference = FDE5EA7C30608A14005EE1E7 /* RagebaitClockWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -94,6 +195,9 @@
 				LastUpgradeCheck = 2660;
 				TargetAttributes = {
 					FD22855E305F300300602543 = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					FDE5EA7B30608A14005EE1E7 = {
 						CreatedOnToolsVersion = 26.6;
 					};
 				};
@@ -113,12 +217,20 @@
 			projectRoot = "";
 			targets = (
 				FD22855E305F300300602543 /* RagebaitClock */,
+				FDE5EA7B30608A14005EE1E7 /* RagebaitClockWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		FD22855D305F300300602543 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FDE5EA7A30608A14005EE1E7 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -135,7 +247,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FDE5EA7830608A14005EE1E7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		FDE5EA9130608A15005EE1E7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FDE5EA7B30608A14005EE1E7 /* RagebaitClockWidgetExtension */;
+			targetProxy = FDE5EA9030608A15005EE1E7 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		FD228568305F300400602543 /* Debug */ = {
@@ -264,14 +391,17 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = P287826KC4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = RagebaitClock/Info.plist;
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -296,14 +426,17 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = P287826KC4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = RagebaitClock/Info.plist;
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -314,6 +447,68 @@
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		FDE5EA9430608A15005EE1E7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = P287826KC4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = RagebaitClockWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = RagebaitClockWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.daivikd.RagebaitClock.RagebaitClockWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		FDE5EA9530608A15005EE1E7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = P287826KC4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = RagebaitClockWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = RagebaitClockWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.daivikd.RagebaitClock.RagebaitClockWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
@@ -338,6 +533,15 @@
 			buildConfigurations = (
 				FD22856B305F300400602543 /* Debug */,
 				FD22856C305F300400602543 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FDE5EA9330608A15005EE1E7 /* Build configuration list for PBXNativeTarget "RagebaitClockWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FDE5EA9430608A15005EE1E7 /* Debug */,
+				FDE5EA9530608A15005EE1E7 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

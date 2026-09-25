@@ -4,19 +4,20 @@
 //
 //  Countdown timers. Multiple timers can run at once, and previously used
 //  durations are kept as reusable "Recents". New timers are created from the
-//  "+" sheet. Remaining time is derived from an end date so it stays accurate
-//  across redraws. Timers currently count down while the app is in the
-//  foreground; background alerting will hook into AlarmKit alongside the
-//  alarm work.
+//  "+" sheet. Each timer is backed by a real AlarmKit timer, so it shows in the
+//  Dynamic Island / Lock Screen and rings in the background until stopped; the
+//  in-app countdown is derived from an end date so it stays accurate on redraw.
 //
 
+import ActivityKit
+import AlarmKit
 import SwiftUI
 
 struct CountdownTimer: Identifiable {
     let id = UUID()
 
     /// The full duration the timer was created with.
-    let duration: TimeInterval
+    var duration: TimeInterval
 
     /// When running, the instant the countdown reaches zero.
     var endDate: Date?
@@ -52,9 +53,34 @@ final class TimersModel {
     private(set) var recents: [TimeInterval] = []
 
     private let recentsKey = "timer_recents"
+    private let manager = AlarmManager.shared
+    private var observationTask: Task<Void, Never>?
+
+    /// Timer ids AlarmKit has confirmed as live, so we can tell when one
+    /// disappears (stopped from the Dynamic Island / system) versus one we
+    /// haven't finished scheduling yet.
+    private var seenTimerIDs: Set<UUID> = []
 
     init() {
         recents = UserDefaults.standard.array(forKey: recentsKey) as? [TimeInterval] ?? []
+        observationTask = Task { [self] in
+            for await alarms in manager.alarmUpdates {
+                reconcile(with: alarms)
+            }
+        }
+    }
+
+    /// Drops timers from the list once AlarmKit no longer tracks them, e.g. when
+    /// the user stops a finished timer from the Dynamic Island.
+    private func reconcile(with incoming: [Alarm]) {
+        let ourIDs = Set(timers.map(\.id))
+        let present = Set(incoming.map(\.id)).intersection(ourIDs)
+        seenTimerIDs.formUnion(present)
+
+        let vanished = seenTimerIDs.subtracting(present)
+        guard !vanished.isEmpty else { return }
+        timers.removeAll { vanished.contains($0.id) }
+        seenTimerIDs.subtract(vanished)
     }
 
     func start(duration: TimeInterval, label: String = "", sound: AlarmSound = .default) {
@@ -68,25 +94,102 @@ final class TimersModel {
         )
         timers.append(timer)
         rememberRecent(duration)
+        Task { await scheduleTimer(timer, duration: duration) }
     }
 
     func pause(_ timer: CountdownTimer) {
         guard let index = timers.firstIndex(where: { $0.id == timer.id }) else { return }
         timers[index].remainingWhenPaused = timers[index].remaining(at: Date())
         timers[index].endDate = nil
+        try? manager.pause(id: timer.id)
     }
 
     func resume(_ timer: CountdownTimer) {
         guard let index = timers.firstIndex(where: { $0.id == timer.id }) else { return }
         timers[index].endDate = Date().addingTimeInterval(timers[index].remainingWhenPaused)
+        try? manager.resume(id: timer.id)
+    }
+
+    /// Applies edits to an existing timer and restarts it running from the new
+    /// duration, keeping its identity.
+    func update(_ timer: CountdownTimer, duration: TimeInterval, label: String, sound: AlarmSound) {
+        guard duration > 0, let index = timers.firstIndex(where: { $0.id == timer.id }) else { return }
+        timers[index].duration = duration
+        timers[index].remainingWhenPaused = duration
+        timers[index].endDate = Date().addingTimeInterval(duration)
+        timers[index].label = label
+        timers[index].sound = sound
+        rememberRecent(duration)
+
+        let updated = timers[index]
+        Task {
+            try? manager.stop(id: updated.id)
+            await scheduleTimer(updated, duration: duration)
+        }
     }
 
     func cancel(_ timer: CountdownTimer) {
         timers.removeAll { $0.id == timer.id }
+        try? manager.stop(id: timer.id)
     }
 
     func removeTimers(at offsets: IndexSet) {
+        let removed = offsets.map { timers[$0] }
         timers.remove(atOffsets: offsets)
+        for timer in removed {
+            try? manager.stop(id: timer.id)
+        }
+    }
+
+    // MARK: - AlarmKit bridging (Dynamic Island + background ringing)
+
+    /// Schedules a real AlarmKit countdown timer so it shows in the Dynamic
+    /// Island / Lock Screen and rings in the background until stopped.
+    private func scheduleTimer(_ timer: CountdownTimer, duration: TimeInterval) async {
+        guard await ensureAuthorized() else { return }
+
+        let title = timer.label.isEmpty ? "Timer" : timer.label
+        let resource = LocalizedStringResource(stringLiteral: title)
+        let presentation = AlarmPresentation(
+            alert: .init(title: resource),
+            countdown: .init(
+                title: resource,
+                pauseButton: AlarmButton(text: "Pause", textColor: .white, systemImageName: "pause.fill")
+            ),
+            paused: .init(
+                title: "Paused",
+                resumeButton: AlarmButton(text: "Resume", textColor: .white, systemImageName: "play.fill")
+            )
+        )
+        let attributes = AlarmAttributes(
+            presentation: presentation,
+            metadata: RagebaitAlarmMetadata(isCrazyMode: false, isTimer: true),
+            tintColor: Color.cyan
+        )
+        let configuration = AlarmManager.AlarmConfiguration.timer(
+            duration: duration,
+            attributes: attributes,
+            sound: timer.sound.alertSound
+        )
+
+        do {
+            _ = try await manager.schedule(id: timer.id, configuration: configuration)
+        } catch {
+            print("Failed to schedule timer \(timer.id): \(error)")
+        }
+    }
+
+    private func ensureAuthorized() async -> Bool {
+        switch manager.authorizationState {
+        case .authorized:
+            return true
+        case .denied:
+            return false
+        case .notDetermined:
+            return (try? await manager.requestAuthorization()) == .authorized
+        @unknown default:
+            return false
+        }
     }
 
     func deleteRecents(at offsets: IndexSet) {
@@ -109,6 +212,7 @@ final class TimersModel {
 struct TimersView: View {
     @State private var model = TimersModel()
     @State private var isAddingTimer = false
+    @State private var editingTimer: CountdownTimer?
 
     private var hasContent: Bool {
         !model.timers.isEmpty || !model.recents.isEmpty
@@ -145,6 +249,9 @@ struct TimersView: View {
             .sheet(isPresented: $isAddingTimer) {
                 NewTimerSheet(model: model)
             }
+            .sheet(item: $editingTimer) { timer in
+                NewTimerSheet(model: model, editing: timer)
+            }
         }
     }
 
@@ -158,6 +265,7 @@ struct TimersView: View {
                             TimerRow(
                                 timer: timer,
                                 now: context.date,
+                                onEdit: { editingTimer = timer },
                                 onPause: { model.pause(timer) },
                                 onResume: { model.resume(timer) },
                                 onCancel: { model.cancel(timer) }
@@ -187,6 +295,7 @@ struct TimersView: View {
 private struct TimerRow: View {
     let timer: CountdownTimer
     let now: Date
+    let onEdit: () -> Void
     let onPause: () -> Void
     let onResume: () -> Void
     let onCancel: () -> Void
@@ -199,17 +308,21 @@ private struct TimerRow: View {
 
     var body: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(TimeFormatting.countdown(remaining))
-                    .font(.system(size: 52, weight: .light, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(finished ? Color.red : Color.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Text(subtitle)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+            Button(action: onEdit) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(TimeFormatting.countdown(remaining))
+                        .font(.system(size: 52, weight: .light, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(finished ? Color.red : Color.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text(subtitle)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
 
             Spacer()
 
@@ -295,14 +408,28 @@ private struct RingButton: View {
 
 private struct NewTimerSheet: View {
     let model: TimersModel
+    /// The timer being edited, or nil when creating a new one.
+    var editing: CountdownTimer?
 
     @Environment(\.dismiss) private var dismiss
 
-    @State private var hours = 0
-    @State private var minutes = 5
-    @State private var seconds = 0
-    @State private var label = ""
-    @State private var sound: AlarmSound = .default
+    @State private var hours: Int
+    @State private var minutes: Int
+    @State private var seconds: Int
+    @State private var label: String
+    @State private var sound: AlarmSound
+
+    init(model: TimersModel, editing: CountdownTimer? = nil) {
+        self.model = model
+        self.editing = editing
+
+        let duration = Int(editing?.duration ?? 300)
+        _hours = State(initialValue: duration / 3600)
+        _minutes = State(initialValue: (duration % 3600) / 60)
+        _seconds = State(initialValue: duration % 60)
+        _label = State(initialValue: editing?.label ?? "")
+        _sound = State(initialValue: editing?.sound ?? .default)
+    }
 
     // Preset durations, in seconds.
     private let presets: [TimeInterval] = [
@@ -375,14 +502,14 @@ private struct NewTimerSheet: View {
                     }
                 }
             }
-            .navigationTitle("New Timer")
+            .navigationTitle(editing == nil ? "New Timer" : "Edit Timer")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Start") { start(duration: selectedDuration) }
+                    Button(editing == nil ? "Start" : "Save") { start(duration: selectedDuration) }
                         .disabled(selectedDuration == 0)
                 }
             }
@@ -390,7 +517,11 @@ private struct NewTimerSheet: View {
     }
 
     private func start(duration: TimeInterval) {
-        model.start(duration: duration, label: label, sound: sound)
+        if let editing {
+            model.update(editing, duration: duration, label: label, sound: sound)
+        } else {
+            model.start(duration: duration, label: label, sound: sound)
+        }
         dismiss()
     }
 

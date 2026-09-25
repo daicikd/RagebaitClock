@@ -55,15 +55,28 @@ struct AlarmView: View {
         }
     }
 
+    /// Alarms ordered by which fires soonest; disabled ones fall to the bottom
+    /// (ordered by time of day among themselves).
+    private var sortedAlarms: [WakeAlarm] {
+        store.alarms.sorted { first, second in
+            switch (first.nextFireDate(), second.nextFireDate()) {
+            case let (lhs?, rhs?): return lhs < rhs
+            case (_?, nil): return true
+            case (nil, _?): return false
+            case (nil, nil): return (first.hour, first.minute) < (second.hour, second.minute)
+            }
+        }
+    }
+
     private var alarmList: some View {
         List {
-            ForEach(store.alarms) { alarm in
+            ForEach(sortedAlarms) { alarm in
                 AlarmRow(alarm: alarm) {
                     editingAlarm = alarm
                 }
             }
             .onDelete { offsets in
-                let toDelete = offsets.map { store.alarms[$0] }
+                let toDelete = offsets.map { sortedAlarms[$0] }
                 Task {
                     for alarm in toDelete {
                         await store.delete(alarm)

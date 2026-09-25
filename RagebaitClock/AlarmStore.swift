@@ -18,36 +18,36 @@ final class AlarmStore {
     /// All alarms the user has created, newest changes persisted to disk.
     private(set) var alarms: [WakeAlarm] = []
 
-    /// Set to true when the user has denied alarm authorization, so the UI
-    /// can explain why alarms won't ring.
-    var authorizationDenied = false
-
-    /// The id of a crazy-mode alarm that is currently firing, if any. When set,
-    /// the app takes over the screen with the wake-up mission.
-    private(set) var alertingCrazyAlarmID: UUID?
+    /// The crazy-mode alarm driving the current takeover. It stays set for the
+    /// whole session — even while a re-arm countdown is mid-flight — and is only
+    /// cleared when the mission is solved.
+    private(set) var crazySessionAlarmID: UUID?
 
     /// True while the user is previewing crazy mode from the alarm list.
     private(set) var isPreviewingCrazyMode = false
 
     /// Whether the full-screen crazy-mode takeover should be shown.
     var shouldShowCrazyMode: Bool {
-        alertingCrazyAlarmID != nil || isPreviewingCrazyMode
+        crazySessionAlarmID != nil || isPreviewingCrazyMode
     }
 
     private let manager = AlarmManager.shared
     private let defaultsKey = "wake_alarms"
+    private let scheduledIDsKey = "scheduled_ids"
     private var observationTask: Task<Void, Never>?
 
-    /// Crazy alarms that were alerting on the previous update, so we can detect
-    /// when one stops ringing.
-    private var previouslyAlertingCrazy: Set<UUID> = []
+    /// AlarmKit ids scheduled for each WakeAlarm — its primary plus, for crazy
+    /// alarms, a burst of 1-minute "nag" alarms. Persisted so we can cancel the
+    /// whole burst later. Keyed/valued by UUID strings.
+    private var scheduledIDs: [String: [String]] = [:]
 
-    /// Crazy alarms whose mission was just solved, so stopping them is allowed
-    /// and doesn't trigger a re-arm.
-    private var solvedAlarmIDs: Set<UUID> = []
-
-    /// How soon a stopped-but-unsolved crazy alarm comes back.
-    private let reArmDelay: TimeInterval = 1
+    /// How many nag alarms follow the primary for a crazy alarm. The OS fires a
+    /// fresh alarm each minute (surviving backgrounding / force-quit) until the
+    /// mission is solved — roughly this many minutes of relentless ringing.
+    /// Capped at ~1 hour so a single alarm doesn't exhaust AlarmKit's shared
+    /// alarm budget and block other alarms/timers; scheduling stops gracefully
+    /// if the system limit is hit sooner.
+    private let crazyNagCount = 60
 
     init() {
         load()
@@ -61,19 +61,21 @@ final class AlarmStore {
         isPreviewingCrazyMode = true
     }
 
-    /// Called when the mission is solved: stops the real alarm (if any) and
-    /// clears any preview. Marks the alarm as solved first so it isn't re-armed,
-    /// and restores the weekly schedule for repeating alarms.
+    /// Called when the mission is solved: cancels the entire nag burst so no
+    /// further alarms fire this occurrence, and (for repeating alarms) rebuilds
+    /// the burst for the next occurrence.
     func dismissCrazyMode() {
-        if let id = alertingCrazyAlarmID {
-            solvedAlarmIDs.insert(id)
-            try? manager.stop(id: id)
-            alertingCrazyAlarmID = nil
-
-            // A repeating alarm may have been overwritten by a re-arm countdown,
-            // so re-establish its normal weekly schedule for future days.
-            if let alarm = alarms.first(where: { $0.id == id }), !alarm.repeatDays.isEmpty {
-                Task { await schedule(alarm) }
+        if let alertingID = crazySessionAlarmID {
+            crazySessionAlarmID = nil
+            if let parent = parentAlarm(forScheduledID: alertingID) {
+                Task {
+                    await cancel(parent)
+                    if parent.isEnabled && !parent.repeatDays.isEmpty {
+                        await schedule(parent)
+                    }
+                }
+            } else {
+                try? manager.cancel(id: alertingID)
             }
         }
         isPreviewingCrazyMode = false
@@ -85,6 +87,13 @@ final class AlarmStore {
         updateAlerting((try? manager.alarms) ?? [])
     }
 
+    /// The WakeAlarm that owns a given AlarmKit id (its primary or a nag).
+    private func parentAlarm(forScheduledID id: UUID) -> WakeAlarm? {
+        alarms.first { alarm in
+            alarm.id == id || (scheduledIDs[alarm.id.uuidString]?.contains(id.uuidString) ?? false)
+        }
+    }
+
     private func observeAlarmUpdates() {
         observationTask = Task { [self] in
             for await alarms in manager.alarmUpdates {
@@ -93,25 +102,27 @@ final class AlarmStore {
         }
     }
 
-    /// Tracks which crazy alarms are firing, drives the takeover, and re-arms
-    /// any crazy alarm that stopped ringing without its mission being solved.
+    /// Starts (or continues) the crazy takeover when any alarm from a crazy
+    /// alarm's nag burst is firing. The session id stays set until the mission
+    /// is solved, so the takeover doesn't flicker between nags.
     private func updateAlerting(_ incoming: [Alarm]) {
-        let crazyIDs = Set(alarms.filter(\.isCrazyMode).map(\.id))
-        let alertingCrazy = Set(
-            incoming.filter { crazyIDs.contains($0.id) && isAlerting($0) }.map(\.id)
-        )
+        let crazyIDs = crazyAlarmKitIDs()
+        if let alertingID = incoming.first(where: { crazyIDs.contains($0.id) && isAlerting($0) })?.id {
+            crazySessionAlarmID = alertingID
+        }
+    }
 
-        // Any crazy alarm that was ringing and now isn't: either it was solved
-        // (allowed) or the user silenced it with the system Stop (re-arm it).
-        for id in previouslyAlertingCrazy where !alertingCrazy.contains(id) {
-            if solvedAlarmIDs.remove(id) != nil { continue }
-            if let alarm = alarms.first(where: { $0.id == id }) {
-                Task { await reArm(alarm) }
+    /// Every AlarmKit id belonging to a crazy alarm (primary + nag burst).
+    private func crazyAlarmKitIDs() -> Set<UUID> {
+        var ids = Set<UUID>()
+        for alarm in alarms where alarm.isCrazyMode {
+            if let list = scheduledIDs[alarm.id.uuidString] {
+                for string in list { if let id = UUID(uuidString: string) { ids.insert(id) } }
+            } else {
+                ids.insert(alarm.id)
             }
         }
-
-        previouslyAlertingCrazy = alertingCrazy
-        alertingCrazyAlarmID = alertingCrazy.first
+        return ids
     }
 
     private func isAlerting(_ alarm: Alarm) -> Bool {
@@ -173,13 +184,10 @@ final class AlarmStore {
         case .authorized:
             return true
         case .denied:
-            authorizationDenied = true
             return false
         case .notDetermined:
             do {
-                let state = try await manager.requestAuthorization()
-                authorizationDenied = (state == .denied)
-                return state == .authorized
+                return try await manager.requestAuthorization() == .authorized
             } catch {
                 print("AlarmKit authorization failed: \(error)")
                 return false
@@ -189,77 +197,84 @@ final class AlarmStore {
         }
     }
 
-    /// Builds an AlarmKit configuration for the given alarm and schedules it.
+    /// Schedules an alarm with AlarmKit. Crazy alarms also get a burst of
+    /// 1-minute nag alarms so the OS keeps re-firing until the puzzle is solved,
+    /// even if our app never runs.
     private func schedule(_ alarm: WakeAlarm) async {
         guard await ensureAuthorized() else { return }
 
-        let time = Alarm.Schedule.Relative.Time(hour: alarm.hour, minute: alarm.minute)
         let recurrence: Alarm.Schedule.Relative.Recurrence = alarm.repeatDays.isEmpty
             ? .never
             : .weekly(alarm.repeatDays.sorted().map(Self.weekday(from:)))
-        let schedule = Alarm.Schedule.relative(.init(time: time, repeats: recurrence))
 
-        let configuration = AlarmManager.AlarmConfiguration.alarm(
-            schedule: schedule,
-            attributes: attributes(for: alarm),
-            sound: alertSound(for: alarm.sound)
-        )
+        let openIntent: OpenRagebaitAppIntent? = alarm.isCrazyMode ? OpenRagebaitAppIntent() : nil
+        let attrs = attributes(for: alarm)
+        let sound = alarm.sound.alertSound
+        let nagCount = alarm.isCrazyMode ? crazyNagCount : 0
 
-        do {
-            _ = try await manager.schedule(id: alarm.id, configuration: configuration)
-        } catch {
-            print("Failed to schedule alarm \(alarm.id): \(error)")
+        var scheduled: [String] = []
+        for offset in 0...nagCount {
+            let total = ((alarm.hour * 60 + alarm.minute + offset) % 1440 + 1440) % 1440
+            let time = Alarm.Schedule.Relative.Time(hour: total / 60, minute: total % 60)
+            let relativeSchedule = Alarm.Schedule.relative(.init(time: time, repeats: recurrence))
+            let id = offset == 0 ? alarm.id : UUID()
+            let configuration = AlarmManager.AlarmConfiguration.alarm(
+                schedule: relativeSchedule,
+                attributes: attrs,
+                stopIntent: openIntent,
+                secondaryIntent: openIntent,
+                sound: sound
+            )
+            do {
+                _ = try await manager.schedule(id: id, configuration: configuration)
+                scheduled.append(id.uuidString)
+            } catch {
+                print("Failed to schedule alarm \(id) (nag \(offset)): \(error)")
+                break // e.g. hit the alarm limit — keep whatever scheduled.
+            }
         }
+
+        scheduledIDs[alarm.id.uuidString] = scheduled
+        persistScheduledIDs()
     }
 
-    /// Re-fires a crazy alarm shortly after it was silenced without solving the
-    /// mission, using a brief countdown so it "keeps coming back".
-    private func reArm(_ alarm: WakeAlarm) async {
-        guard alarm.isCrazyMode, await ensureAuthorized() else { return }
-
-        let countdown = Alarm.CountdownDuration(preAlert: reArmDelay, postAlert: nil)
-        let configuration = AlarmManager.AlarmConfiguration(
-            countdownDuration: countdown,
-            schedule: nil,
-            attributes: attributes(for: alarm),
-            sound: alertSound(for: alarm.sound)
-        )
-
-        do {
-            _ = try await manager.schedule(id: alarm.id, configuration: configuration)
-        } catch {
-            print("Failed to re-arm alarm \(alarm.id): \(error)")
-        }
-    }
-
-    /// Builds the AlarmKit presentation attributes for an alarm.
+    /// Builds the AlarmKit presentation attributes for an alarm. Crazy alarms
+    /// get an "Open" button so the Lock Screen / Dynamic Island can launch the
+    /// app into the wake-up mission.
     private func attributes(for alarm: WakeAlarm) -> AlarmAttributes<RagebaitAlarmMetadata> {
         let title = alarm.label.isEmpty ? "Wake up!" : alarm.label
-        let alert = AlarmPresentation.Alert(title: LocalizedStringResource(stringLiteral: title))
+        let alert: AlarmPresentation.Alert
+        if alarm.isCrazyMode {
+            let openButton = AlarmButton(
+                text: "Open",
+                textColor: .white,
+                systemImageName: "arrow.up.forward.app.fill"
+            )
+            alert = AlarmPresentation.Alert(
+                title: LocalizedStringResource(stringLiteral: title),
+                secondaryButton: openButton,
+                secondaryButtonBehavior: .custom
+            )
+        } else {
+            alert = AlarmPresentation.Alert(title: LocalizedStringResource(stringLiteral: title))
+        }
+
         let presentation = AlarmPresentation(alert: alert)
         return AlarmAttributes(
             presentation: presentation,
             metadata: RagebaitAlarmMetadata(isCrazyMode: alarm.isCrazyMode),
-            tintColor: Color.accentColor
+            tintColor: alarm.isCrazyMode ? Color.orange : Color.accentColor
         )
     }
 
-    /// Cancels a scheduled alarm, ignoring errors for alarms that aren't active.
+    /// Cancels every AlarmKit alarm scheduled for a WakeAlarm (primary + nags).
     private func cancel(_ alarm: WakeAlarm) async {
-        try? manager.cancel(id: alarm.id)
-    }
-
-    /// Maps our sound choice to an AlarmKit sound. Custom tones need matching
-    /// audio files bundled in the app; until those exist we play the system
-    /// default so scheduling always succeeds.
-    private func alertSound(for sound: AlarmSound) -> AlertConfiguration.AlertSound {
-        switch sound {
-        case .default:
-            return .default
-        default:
-            // TODO: return .named("\(sound.rawValue).caf") once the audio files ship.
-            return .default
+        let ids = scheduledIDs[alarm.id.uuidString]?.compactMap(UUID.init(uuidString:)) ?? [alarm.id]
+        for id in ids {
+            try? manager.cancel(id: id)
         }
+        scheduledIDs[alarm.id.uuidString] = nil
+        persistScheduledIDs()
     }
 
     /// Maps our 1 = Sunday ... 7 = Saturday convention to `Locale.Weekday`.
@@ -282,11 +297,15 @@ final class AlarmStore {
         UserDefaults.standard.set(data, forKey: defaultsKey)
     }
 
+    private func persistScheduledIDs() {
+        UserDefaults.standard.set(scheduledIDs, forKey: scheduledIDsKey)
+    }
+
     private func load() {
-        guard
-            let data = UserDefaults.standard.data(forKey: defaultsKey),
-            let saved = try? JSONDecoder().decode([WakeAlarm].self, from: data)
-        else { return }
-        alarms = saved
+        if let data = UserDefaults.standard.data(forKey: defaultsKey),
+           let saved = try? JSONDecoder().decode([WakeAlarm].self, from: data) {
+            alarms = saved
+        }
+        scheduledIDs = (UserDefaults.standard.dictionary(forKey: scheduledIDsKey) as? [String: [String]]) ?? [:]
     }
 }
