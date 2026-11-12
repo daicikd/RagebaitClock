@@ -25,15 +25,16 @@ struct MathMission: View {
         VStack(spacing: 18) {
             Text("\(solved) / \(totalProblems)")
                 .font(.headline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(CrazyTheme.secondaryText)
 
             Text("\(first) + \(second)")
                 .font(.system(size: 52, weight: .bold, design: .rounded))
-
+                .foregroundStyle(CrazyTheme.text)
+            
             Text(entry.isEmpty ? "?" : entry)
                 .font(.system(size: 40, weight: .semibold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(showWrong ? .red : .primary)
+                .foregroundStyle(showWrong ? CrazyTheme.alarmRed : CrazyTheme.text)
 
             keypad
         }
@@ -57,8 +58,8 @@ struct MathMission: View {
             Text(label)
                 .font(.title2.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-                .foregroundStyle(.primary)
+                .background(CrazyTheme.card, in: RoundedRectangle(cornerRadius: 12))
+                .foregroundStyle(CrazyTheme.text)
         }
         .buttonStyle(.plain)
     }
@@ -96,7 +97,7 @@ struct MathMission: View {
 
 #Preview {
     ZStack {
-        Color.white.ignoresSafeArea()
+        CrazyTheme.background.ignoresSafeArea()
         MathMission {}
     }
 }

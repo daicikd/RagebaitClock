@@ -3,8 +3,9 @@
 //  RagebaitClock
 //
 //  A wake-up mission: the numbers 1–9 are scattered across a grid in random
-//  order and must be tapped in sequence (1, 2, 3 …). A wrong tap reshuffles
-//  everything and sends you back to 1.
+//  order and must be tapped in sequence (1, 2, 3 …). It has to be done three
+//  rounds in a row, with a fresh shuffle each round. A wrong tap reshuffles
+//  everything and restarts the current round from 1.
 //
 
 import SwiftUI
@@ -14,14 +15,28 @@ struct TapInOrderMission: View {
 
     private let count = 9
 
+    /// How many full 1→9 runs are needed to stop the alarm.
+    private let totalRounds = 3
+
     @State private var numbers = Array(1...9).shuffled()
     @State private var next = 1
+    @State private var round = 1
+    @State private var flashWrong = false
+    @State private var wrongTaps = 0
 
     var body: some View {
         VStack(spacing: 20) {
-            Text("Tap them 1 → \(count) in order")
-                .font(.headline)
-                .foregroundStyle(.secondary)
+            VStack(spacing: 6) {
+                Text("Round \(round) of \(totalRounds)")
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(CrazyTheme.text)
+
+                roundDots
+
+                Text("Tap them 1 → \(count) in order")
+                    .font(.headline)
+                    .foregroundStyle(flashWrong ? CrazyTheme.alarmRed : CrazyTheme.secondaryText)
+            }
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 14) {
                 ForEach(numbers, id: \.self) { number in
@@ -33,7 +48,7 @@ struct TapInOrderMission: View {
                             .monospacedDigit()
                             .frame(maxWidth: .infinity, minHeight: 84)
                             .background(background(for: number), in: RoundedRectangle(cornerRadius: 16))
-                            .foregroundStyle(number < next ? .white : .primary)
+                            .foregroundStyle(number < next ? Color.white : CrazyTheme.text)
                     }
                     .buttonStyle(.plain)
                     .disabled(number < next)
@@ -42,31 +57,61 @@ struct TapInOrderMission: View {
             .frame(maxWidth: 340)
         }
         .padding()
+        .sensoryFeedback(.error, trigger: wrongTaps)
+    }
+
+    /// Three dots that fill in as rounds are completed.
+    private var roundDots: some View {
+        HStack(spacing: 8) {
+            ForEach(1...totalRounds, id: \.self) { index in
+                Circle()
+                    .fill(index < round ? CrazyTheme.success : CrazyTheme.card)
+                    .overlay(Circle().stroke(CrazyTheme.secondaryText.opacity(0.4), lineWidth: 1))
+                    .frame(width: 12, height: 12)
+            }
+        }
     }
 
     private func background(for number: Int) -> Color {
-        number < next ? .green : Color(.secondarySystemBackground)
+        number < next ? CrazyTheme.success : CrazyTheme.card
     }
 
     private func tap(_ number: Int) {
         if number == next {
+            flashWrong = false
             next += 1
             if next > count {
-                onComplete()
+                finishRound()
             }
         } else {
-            // Wrong number — scramble and start over.
+            // Wrong number — scramble and restart this round.
             withAnimation(.snappy(duration: 0.2)) {
                 numbers.shuffle()
                 next = 1
+                flashWrong = true
+                wrongTaps += 1
             }
+        }
+    }
+
+    private func finishRound() {
+        if round >= totalRounds {
+            onComplete()
+            return
+        }
+        // Next round: new layout, back to 1.
+        withAnimation(.snappy(duration: 0.25)) {
+            round += 1
+            numbers.shuffle()
+            next = 1
         }
     }
 }
 
 #Preview {
     ZStack {
-        Color.white.ignoresSafeArea()
+        CrazyTheme.background.ignoresSafeArea()
         TapInOrderMission {}
     }
+    .preferredColorScheme(.dark)
 }

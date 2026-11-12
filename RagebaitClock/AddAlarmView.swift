@@ -34,7 +34,7 @@ struct AddAlarmView: View {
         _time = State(initialValue: initialTime)
         _label = State(initialValue: existing?.label ?? "")
         _repeatDays = State(initialValue: existing?.repeatDays ?? [])
-        _isCrazyMode = State(initialValue: existing?.isCrazyMode ?? false)
+        _isCrazyMode = State(initialValue: existing?.isCrazyMode ?? true)
         _sound = State(initialValue: existing?.sound ?? .default)
     }
 
@@ -51,6 +51,8 @@ struct AddAlarmView: View {
                     .labelsHidden()
                     .frame(maxWidth: .infinity)
                 }
+                
+                crazyModeCard
 
                 Section {
                     TextField("Label", text: $label)
@@ -65,12 +67,6 @@ struct AddAlarmView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
-                }
-
-                Section {
-                    Toggle("Crazy Mode", isOn: $isCrazyMode)
-                } footer: {
-                    Text("When this alarm rings, you'll have to complete a wake-up mission to stop it — and it keeps coming back until you do.")
                 }
             }
             .navigationTitle(existing == nil ? "Add Alarm" : "Edit Alarm")
@@ -88,7 +84,46 @@ struct AddAlarmView: View {
             }
         }
     }
+    
+    /// A big, impossible-to-miss card for Crazy Mode, placed right under the
+    /// time picker. It glows orange while on so users always know it's armed.
+    private var crazyModeCard: some View {
+        Section {
+            Toggle(isOn: $isCrazyMode.animation(.snappy)) {
+                HStack(spacing: 14) {
+                    Image(systemName: isCrazyMode ? "bolt.fill" : "bolt.slash.fill")
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 46, height: 46)
+                        .background(
+                            isCrazyMode ? Color.orange : Color.gray,
+                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        )
 
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Crazy Mode")
+                            .font(.headline)
+                        Text(isCrazyMode
+                             ? "ON — you must beat a random mini-game to stop this alarm."
+                             : "OFF — this is a normal alarm you can just stop.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.vertical, 6)
+            }
+            .tint(.orange)
+            .listRowBackground(
+                isCrazyMode ? Color.orange.opacity(0.16) : Color(.secondarySystemGroupedBackground)
+            )
+        } footer: {
+            if isCrazyMode {
+                Text("Once it rings, closing the app, force-quitting or switching the alarm off won't stop it. Only finishing the mission does.")
+            }
+        }
+    }
+    
     private func save() {
         let components = Calendar.current.dateComponents([.hour, .minute], from: time)
         let alarm = WakeAlarm(

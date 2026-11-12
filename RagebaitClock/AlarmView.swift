@@ -52,6 +52,13 @@ struct AlarmView: View {
                     Task { await store.update(updated) }
                 }
             }
+            // Get sheets out of the way so the crazy takeover can present.
+            .onChange(of: store.shouldShowCrazyMode) { _, showing in
+                if showing {
+                    isAddingAlarm = false
+                    editingAlarm = nil
+                }
+            }
         }
     }
 
@@ -108,9 +115,12 @@ private struct AlarmRow: View {
                         Text(alarm.repeatDescription)
                             .foregroundStyle(.secondary)
                         if alarm.isCrazyMode {
-                            Label("Crazy", systemImage: "bolt.fill")
-                                .labelStyle(.iconOnly)
-                                .foregroundStyle(.orange)
+                            Label("CRAZY", systemImage: "bolt.fill")
+                                .font(.caption2.weight(.heavy))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(Color.orange, in: Capsule())
                         }
                     }
                     .font(.footnote)

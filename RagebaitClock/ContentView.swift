@@ -34,13 +34,19 @@ struct ContentView: View {
         // Crazy mode takes over the whole app; the only way out is finishing
         // the mission. fullScreenCover has no interactive dismissal.
         .fullScreenCover(isPresented: crazyModeBinding) {
-            CrazyModeView {
+            // Previews stay silent; a real ring keeps blaring in-app too.
+            CrazyModeView(sound: store.isPreviewingCrazyMode ? nil : store.pendingMissionAlarm?.sound) {
                 store.dismissCrazyMode()
             }
+            .interactiveDismissDisabled()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 store.refreshAlertingState()
+                // iOS pauses our audio in the background — resume the noise.
+                if let alarm = store.pendingMissionAlarm, !store.isPreviewingCrazyMode {
+                    SoundPlayer.shared.startLooping(alarm.sound)
+                }
             }
         }
     }
@@ -48,11 +54,14 @@ struct ContentView: View {
     private var crazyModeBinding: Binding<Bool> {
         Binding(
             get: { store.shouldShowCrazyMode },
-            set: { if !$0 { store.dismissCrazyMode() } }
+            // Never treat the screen closing as "solved" — only finishing the
+            // mission (CrazyModeView's onComplete) can end it.
+            set: { _ in }
         )
     }
 }
 
 #Preview {
     ContentView()
+        .environment(AlarmStore())
 }

@@ -21,7 +21,7 @@ enum WakeMissionKind: CaseIterable {
         switch self {
         case .tapMovingButton: "Catch the Stop button to wake up!"
         case .math: "Solve the problems to wake up!"
-        case .tapInOrder: "Tap 1 to 9 in order to wake up!"
+        case .tapInOrder: "Tap 1 to 9 in order — three times — to wake up!"
         }
     }
 
@@ -45,66 +45,58 @@ enum WakeMissionKind: CaseIterable {
     }
 }
 
-/// Full-screen takeover shown while a crazy alarm is going off. There's no way
-/// out except finishing the mission.
+/// Full-screen takeover shown while a crazy alarm is going off. There is NO
+/// way out except finishing the mission.
 struct CrazyModeView: View {
+    /// The alarm's sound, looped inside the app for as long as this screen is
+    /// up — so even after the Lock Screen alert is silenced, the app itself
+    /// keeps ringing until the mission is solved. nil = silent (previews).
+    var sound: AlarmSound? = nil
+
     /// Called when the mission is solved (stops the alarm / dismisses preview).
     let onComplete: () -> Void
 
-    /// The emergency exit appears after this long, so someone sick or stuck is
-    /// never truly locked out of their own alarm.
-    private let emergencyExitDelay: TimeInterval = 5 * 60
-
     // Pick a random mission once, when the view first appears.
     @State private var mission = WakeMissionKind.random()
-    @State private var showEmergencyExit = false
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Color.white
+        ZStack {
+            CrazyTheme.background
                 .ignoresSafeArea()
 
             VStack(spacing: 4) {
                 Text("WAKE UP!")
                     .font(.system(size: 44, weight: .black, design: .rounded))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(CrazyTheme.alarmRed)
                     .padding(.top, 20)
 
                 Text(mission.instruction)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(CrazyTheme.secondaryText)
 
-                mission.view(onComplete: onComplete)
+                mission.view(onComplete: finish)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-
-            if showEmergencyExit {
-                emergencyExit
-                    .transition(.opacity)
-            }
         }
-        .task {
-            try? await Task.sleep(for: .seconds(emergencyExitDelay))
-            withAnimation { showEmergencyExit = true }
+        .onAppear {
+            if let sound { SoundPlayer.shared.startLooping(sound) }
+        }
+        .onDisappear {
+            SoundPlayer.shared.stop()
         }
     }
 
-    /// A deliberately awkward long-press escape hatch (not a quick tap) shown
-    /// only after the delay, so it can't be fumbled through while half-asleep.
-    private var emergencyExit: some View {
-        Text("Hold to exit")
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 10)
-            .background(Color(.secondarySystemBackground), in: Capsule())
-            .padding(.bottom, 24)
-            .onLongPressGesture(minimumDuration: 3) {
-                onComplete()
-            }
+    private func finish() {
+        SoundPlayer.shared.stop()
+        onComplete()
     }
 }
 
-#Preview {
+#Preview("Light") {
     CrazyModeView {}
+}
+
+#Preview("Dark") {
+    CrazyModeView {}
+        .preferredColorScheme(.dark)
 }

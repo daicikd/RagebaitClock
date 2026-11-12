@@ -52,6 +52,7 @@ final class WorldClockStore {
 }
 
 struct WorldClockView: View {
+    @Environment(AlarmStore.self) private var alarmStore
     @State private var store = WorldClockStore()
     @State private var isAddingCity = false
 
@@ -86,6 +87,10 @@ struct WorldClockView: View {
             .sheet(isPresented: $isAddingCity) {
                 CityPickerView(existing: Set(store.cities.map(\.id))) { city in
                     store.add(city)
+                }
+                // Get the sheet out of the way so the crazy takeover can present.
+                .onChange(of: alarmStore.shouldShowCrazyMode) { _, showing in
+                    if showing { isAddingCity = false }
                 }
             }
         }
@@ -235,4 +240,5 @@ enum WorldClockFormatting {
 
 #Preview {
     WorldClockView()
+        .environment(AlarmStore())
 }

@@ -210,6 +210,7 @@ final class TimersModel {
 }
 
 struct TimersView: View {
+    @Environment(AlarmStore.self) private var alarmStore
     @State private var model = TimersModel()
     @State private var isAddingTimer = false
     @State private var editingTimer: CountdownTimer?
@@ -251,6 +252,13 @@ struct TimersView: View {
             }
             .sheet(item: $editingTimer) { timer in
                 NewTimerSheet(model: model, editing: timer)
+            }
+            // Get sheets out of the way so the crazy takeover can present.
+            .onChange(of: alarmStore.shouldShowCrazyMode) { _, showing in
+                if showing {
+                    isAddingTimer = false
+                    editingTimer = nil
+                }
             }
         }
     }
@@ -569,4 +577,5 @@ private struct DurationPicker: View {
 
 #Preview {
     TimersView()
+        .environment(AlarmStore())
 }

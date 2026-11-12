@@ -35,7 +35,7 @@ struct TapMovingButtonMission: View {
                         .font(.title.weight(.bold))
                         .monospacedDigit()
                 }
-                .foregroundStyle(.black)
+                .foregroundStyle(CrazyTheme.text)
                 .padding(.top, 12)
 
                 ForEach(buttons) { button in
@@ -44,9 +44,9 @@ struct TapMovingButtonMission: View {
                     } label: {
                         Text(button.text)
                             .font(.headline.weight(.bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(CrazyTheme.pillText)
                             .frame(width: buttonSize.width, height: buttonSize.height)
-                            .background(Color.black, in: Capsule())
+                            .background(CrazyTheme.pill, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .position(button.position)
@@ -115,7 +115,7 @@ private struct StopButton: Identifiable {
 
 #Preview {
     ZStack {
-        Color.white.ignoresSafeArea()
+        CrazyTheme.background.ignoresSafeArea()
         TapMovingButtonMission {}
     }
 }
