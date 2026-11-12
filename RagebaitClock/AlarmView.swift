@@ -114,14 +114,6 @@ private struct AlarmRow: View {
                         }
                         Text(alarm.repeatDescription)
                             .foregroundStyle(.secondary)
-                        if alarm.isCrazyMode {
-                            Label("CRAZY", systemImage: "bolt.fill")
-                                .font(.caption2.weight(.heavy))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(Color.orange, in: Capsule())
-                        }
                     }
                     .font(.footnote)
                 }
@@ -131,8 +123,17 @@ private struct AlarmRow: View {
 
             Spacer()
 
-            Toggle("Enabled", isOn: enabledBinding)
-                .labelsHidden()
+            // Crazy alarms get an orange switch with a lightning bolt on the knob;
+            // normal alarms keep Apple's standard green switch.
+            if alarm.isCrazyMode {
+                Toggle("Crazy alarm enabled", isOn: enabledBinding)
+                    .labelsHidden()
+                    .toggleStyle(CrazyToggleStyle())
+            } else {
+                Toggle("Alarm enabled", isOn: enabledBinding)
+                    .labelsHidden()
+                    .tint(.green)
+            }
         }
         .padding(.vertical, 4)
         .contextMenu {
@@ -157,7 +158,105 @@ private struct AlarmRow: View {
     }
 }
 
+/// An iOS-style switch for crazy alarms: orange when on, the standard gray
+/// when off, with a small glossy 3D lightning bolt on the knob. Sized and
+/// animated like the iOS 26 system switch so it sits naturally in the list.
+struct CrazyToggleStyle: ToggleStyle {
+    private let trackSize = CGSize(width: 63, height: 28)
+    private let knobSize = CGSize(width: 37, height: 24)
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isOn = configuration.isOn
+        let travel = trackSize.width - knobSize.width - 4
+
+        ZStack(alignment: .leading) {
+            Capsule()
+                .fill(isOn ? Color.orange : CrazyToggleStyle.offTrack)
+
+            Capsule()
+                .fill(.white)
+                .frame(width: knobSize.width, height: knobSize.height)
+                .shadow(color: .black.opacity(0.18), radius: 2.5, x: 0, y: 1.5)
+                .overlay { LightningBolt(isOn: isOn) }
+                .offset(x: 2 + (isOn ? travel : 0))
+        }
+        .frame(width: trackSize.width, height: trackSize.height)
+        .contentShape(Capsule())
+        .onTapGesture {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.72)) {
+                configuration.isOn.toggle()
+            }
+        }
+        .sensoryFeedback(.selection, trigger: isOn)
+        .animation(.spring(response: 0.3, dampingFraction: 0.72), value: isOn)
+        // VoiceOver still treats it as a normal on/off switch.
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+        }
+    }
+
+    /// Matches the system switch's gray track in light and dark mode.
+    private static let offTrack = CrazyTheme.dynamic(light: 0xC7C7CC, dark: 0x39393D)
+}
+
+/// A small layered lightning bolt that reads as 3D: a dark "depth" copy
+/// underneath, a warm gradient face, a glossy highlight on top and a soft
+/// glow when switched on. Gray and flat-ish when off.
+private struct LightningBolt: View {
+    let isOn: Bool
+
+    var body: some View {
+        ZStack {
+            // Depth: a darker copy nudged down.
+            bolt.foregroundStyle(isOn ? Color(red: 0.72, green: 0.29, blue: 0.0) : Color(white: 0.55))
+                .offset(x: 0.4, y: 0.9)
+
+            // Face.
+            bolt.foregroundStyle(
+                LinearGradient(
+                    colors: isOn
+                        ? [Color(red: 1.0, green: 0.90, blue: 0.36), Color(red: 1.0, green: 0.66, blue: 0.0), Color(red: 1.0, green: 0.45, blue: 0.0)]
+                        : [Color(white: 0.86), Color(white: 0.70)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+
+            // Gloss on the upper-left edge.
+            bolt.foregroundStyle(
+                LinearGradient(
+                    colors: [.white.opacity(isOn ? 0.75 : 0.55), .clear],
+                    startPoint: .topLeading,
+                    endPoint: UnitPoint(x: 0.55, y: 0.5)
+                )
+            )
+        }
+        // Flatten the layers first so the shadow is drawn once, sharp, not smeared.
+        .compositingGroup()
+        .shadow(
+            color: isOn ? Color(red: 0.45, green: 0.16, blue: 0.0).opacity(0.45) : .black.opacity(0.18),
+            radius: 0.5, x: 0, y: 1
+        )
+        .scaleEffect(isOn ? 1 : 0.92)
+        .accessibilityHidden(true)
+    }
+
+    private var bolt: some View {
+        Image(systemName: "bolt.fill")
+            .font(.system(size: 13, weight: .black))
+    }
+}
+
 #Preview {
     AlarmView()
         .environment(AlarmStore())
+}
+
+#Preview("Crazy switch") {
+    @Previewable @State var on = true
+    VStack(spacing: 20) {
+        Toggle("On", isOn: $on).labelsHidden().toggleStyle(CrazyToggleStyle())
+        Toggle("Off", isOn: .constant(false)).labelsHidden().toggleStyle(CrazyToggleStyle())
+    }
+    .padding()
 }

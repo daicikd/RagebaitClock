@@ -4,8 +4,9 @@
 //
 //  A "crazy mode" wake-up mission: the screen is littered with look-alike
 //  buttons — ten misspellings of STOP and exactly one correct "STOP". The user
-//  must read carefully and tap the real one 10 times. Every tap reshuffles all
-//  the buttons, so they can't just mash the same spot.
+//  must read carefully and tap the real one 10 times IN A ROW — tapping a
+//  look-alike resets the count to zero. Every tap reshuffles all the buttons,
+//  so they can't just mash the same spot.
 //
 
 import SwiftUI
@@ -24,18 +25,21 @@ struct TapMovingButtonMission: View {
 
     @State private var buttons: [StopButton] = []
     @State private var count = 0
+    @State private var mistakes = 0
+    @State private var flashWrong = false
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .top) {
                 VStack(spacing: 6) {
-                    Text("Tap the correctly spelled \u{201C}STOP\u{201D}")
+                    Text(flashWrong ? "Wrong one! Count reset." : "Tap the correctly spelled \u{201C}STOP\u{201D}")
                         .font(.headline)
-                    Text("\(count) / \(target)")
+                        .foregroundStyle(flashWrong ? CrazyTheme.alarmRed : CrazyTheme.text)
+                    Text("\(count) / \(target) in a row")
                         .font(.title.weight(.bold))
                         .monospacedDigit()
+                        .foregroundStyle(CrazyTheme.text)
                 }
-                .foregroundStyle(CrazyTheme.text)
                 .padding(.top, 12)
 
                 ForEach(buttons) { button in
@@ -55,6 +59,8 @@ struct TapMovingButtonMission: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onAppear { setup(in: geo.size) }
         }
+        .sensoryFeedback(.error, trigger: mistakes)
+        .sensoryFeedback(.impact(weight: .light), trigger: count) { old, new in new > old }
     }
 
     private func setup(in size: CGSize) {
@@ -66,11 +72,17 @@ struct TapMovingButtonMission: View {
 
     private func tap(_ button: StopButton, in size: CGSize) {
         if button.isCorrect {
+            flashWrong = false
             count += 1
             if count >= target {
                 onComplete()
                 return
             }
+        } else {
+            // Tapped a look-alike: the streak starts over.
+            count = 0
+            mistakes += 1
+            flashWrong = true
         }
         withAnimation(.snappy(duration: 0.18)) {
             layout(in: size)
@@ -118,4 +130,5 @@ private struct StopButton: Identifiable {
         CrazyTheme.background.ignoresSafeArea()
         TapMovingButtonMission {}
     }
+    .preferredColorScheme(.dark)
 }

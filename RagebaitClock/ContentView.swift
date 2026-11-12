@@ -34,10 +34,18 @@ struct ContentView: View {
         // Crazy mode takes over the whole app; the only way out is finishing
         // the mission. fullScreenCover has no interactive dismissal.
         .fullScreenCover(isPresented: crazyModeBinding) {
-            // Previews stay silent; a real ring keeps blaring in-app too.
-            CrazyModeView(sound: store.isPreviewingCrazyMode ? nil : store.pendingMissionAlarm?.sound) {
+            // Practice is silent and can be quit; a real ring keeps blaring
+            // in-app and has no way out but the mission.
+            let isPractice = store.isPreviewingCrazyMode && store.pendingMissionAlarmID == nil
+            CrazyModeView(
+                sound: isPractice ? nil : store.pendingMissionAlarm?.sound,
+                mission: isPractice ? store.previewMission : nil,
+                onQuit: isPractice ? { store.endPreview() } : nil
+            ) {
                 store.dismissCrazyMode()
             }
+            // A real alarm arriving mid-practice swaps in a fresh mission.
+            .id(store.pendingMissionAlarmID)
             .interactiveDismissDisabled()
         }
         .onChange(of: scenePhase) { _, phase in

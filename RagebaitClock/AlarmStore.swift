@@ -26,8 +26,11 @@ final class AlarmStore {
     /// edited or deleted.
     private(set) var pendingMissionAlarmID: UUID?
 
-    /// True while the user is previewing crazy mode from the alarm list.
+    /// True while the user is previewing / practicing crazy mode.
     private(set) var isPreviewingCrazyMode = false
+
+    /// The mission chosen for practice, or nil for a random one.
+    private(set) var previewMission: WakeMissionKind?
 
     /// Whether the full-screen crazy-mode takeover should be shown.
     var shouldShowCrazyMode: Bool {
@@ -81,8 +84,16 @@ final class AlarmStore {
     // MARK: - Crazy mode
 
     /// Shows crazy mode immediately for testing, without waiting for an alarm.
-    func startCrazyModePreview() {
+    func startCrazyModePreview(_ mission: WakeMissionKind? = nil) {
+        previewMission = mission
         isPreviewingCrazyMode = true
+    }
+
+    /// Leaves practice without counting as solving anything. A real alarm's
+    /// mission (if one is owed) stays on screen.
+    func endPreview() {
+        isPreviewingCrazyMode = false
+        previewMission = nil
     }
 
     /// Called ONLY when the mission is solved. Cancels the whole nag burst,
@@ -109,7 +120,7 @@ final class AlarmStore {
                 }
             }
         }
-        isPreviewingCrazyMode = false
+        endPreview()
     }
 
     /// Re-reads the current alarm states. Call when the app becomes active so a
@@ -159,6 +170,10 @@ final class AlarmStore {
 
     private func setPendingMission(_ id: UUID?) {
         pendingMissionAlarmID = id
+        if id != nil {
+            // A real alarm always beats practice.
+            endPreview()
+        }
         if let id {
             UserDefaults.standard.set(id.uuidString, forKey: pendingMissionKey)
         } else {

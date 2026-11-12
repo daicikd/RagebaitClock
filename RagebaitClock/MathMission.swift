@@ -2,9 +2,10 @@
 //  MathMission.swift
 //  RagebaitClock
 //
-//  A wake-up mission: solve three addition problems. The keypad digits are
-//  scrambled into new positions for every problem (and after a wrong answer),
-//  so half-asleep muscle memory can't coast through it.
+//  A wake-up mission: solve three addition problems IN A ROW. A wrong answer
+//  resets the streak to zero. The keypad digits are scrambled into new
+//  positions for every problem (and after a wrong answer), so half-asleep
+//  muscle memory can't coast through it.
 //
 
 import SwiftUI
@@ -12,6 +13,7 @@ import SwiftUI
 struct MathMission: View {
     let onComplete: () -> Void
 
+    /// Correct answers in a row needed to stop the alarm.
     private let totalProblems = 3
 
     @State private var solved = 0
@@ -20,26 +22,55 @@ struct MathMission: View {
     @State private var entry = ""
     @State private var digits = Array(0...9)
     @State private var showWrong = false
+    @State private var mistakes = 0
+    @State private var correct = 0
 
     var body: some View {
         VStack(spacing: 18) {
-            Text("\(solved) / \(totalProblems)")
-                .font(.headline)
-                .foregroundStyle(CrazyTheme.secondaryText)
+            VStack(spacing: 8) {
+                Text("\(solved) of \(totalProblems) in a row")
+                    .font(.headline)
+                    .monospacedDigit()
+                    .foregroundStyle(showWrong ? CrazyTheme.alarmRed : CrazyTheme.secondaryText)
+
+                HStack(spacing: 8) {
+                    ForEach(0..<totalProblems, id: \.self) { index in
+                        Circle()
+                            .fill(index < solved ? CrazyTheme.success : CrazyTheme.card)
+                            .overlay(Circle().stroke(CrazyTheme.secondaryText.opacity(0.4), lineWidth: 1))
+                            .frame(width: 12, height: 12)
+                    }
+                }
+                .animation(.snappy, value: solved)
+            }
 
             Text("\(first) + \(second)")
                 .font(.system(size: 52, weight: .bold, design: .rounded))
                 .foregroundStyle(CrazyTheme.text)
-            
-            Text(entry.isEmpty ? "?" : entry)
-                .font(.system(size: 40, weight: .semibold, design: .rounded))
+
+            Text(showWrong && entry.isEmpty ? "Wrong! Streak reset." : (entry.isEmpty ? "?" : entry))
+                .font(.system(size: showWrong && entry.isEmpty ? 24 : 40, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(showWrong ? CrazyTheme.alarmRed : CrazyTheme.text)
+                .frame(height: 48)
 
             keypad
+                .keyframeAnimator(initialValue: CGFloat.zero, trigger: mistakes) { content, offset in
+                    content.offset(x: offset)
+                } keyframes: { _ in
+                    KeyframeTrack {
+                        LinearKeyframe(-14, duration: 0.05)
+                        LinearKeyframe(12, duration: 0.08)
+                        LinearKeyframe(-8, duration: 0.08)
+                        LinearKeyframe(4, duration: 0.07)
+                        LinearKeyframe(0, duration: 0.06)
+                    }
+                }
         }
         .padding()
         .onAppear(perform: newProblem)
+        .sensoryFeedback(.error, trigger: mistakes)
+        .sensoryFeedback(.impact(weight: .light), trigger: correct)
     }
 
     private var keypad: some View {
@@ -72,13 +103,17 @@ struct MathMission: View {
     }
 
     private func check() {
+        guard !entry.isEmpty else { return }
         guard Int(entry) == first + second else {
+            // Wrong answer: the streak starts over with a brand new problem.
+            mistakes += 1
+            solved = 0
+            newProblem()
             showWrong = true
-            entry = ""
-            digits.shuffle()
             return
         }
         solved += 1
+        correct += 1
         if solved >= totalProblems {
             onComplete()
         } else {
@@ -100,4 +135,5 @@ struct MathMission: View {
         CrazyTheme.background.ignoresSafeArea()
         MathMission {}
     }
+    .preferredColorScheme(.dark)
 }

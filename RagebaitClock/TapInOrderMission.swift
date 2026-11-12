@@ -4,8 +4,8 @@
 //
 //  A wake-up mission: the numbers 1–9 are scattered across a grid in random
 //  order and must be tapped in sequence (1, 2, 3 …). It has to be done three
-//  rounds in a row, with a fresh shuffle each round. A wrong tap reshuffles
-//  everything and restarts the current round from 1.
+//  rounds IN A ROW, with a fresh shuffle each round. A wrong tap reshuffles
+//  everything and sends you all the way back to round 1.
 //
 
 import SwiftUI
@@ -33,7 +33,7 @@ struct TapInOrderMission: View {
 
                 roundDots
 
-                Text("Tap them 1 → \(count) in order")
+                Text(flashWrong ? "Wrong number! Back to round 1." : "Tap them 1 → \(count) in order")
                     .font(.headline)
                     .foregroundStyle(flashWrong ? CrazyTheme.alarmRed : CrazyTheme.secondaryText)
             }
@@ -84,10 +84,11 @@ struct TapInOrderMission: View {
                 finishRound()
             }
         } else {
-            // Wrong number — scramble and restart this round.
+            // Wrong number: scramble and start over from round 1.
             withAnimation(.snappy(duration: 0.2)) {
                 numbers.shuffle()
                 next = 1
+                round = 1
                 flashWrong = true
                 wrongTaps += 1
             }
@@ -101,6 +102,7 @@ struct TapInOrderMission: View {
         }
         // Next round: new layout, back to 1.
         withAnimation(.snappy(duration: 0.25)) {
+            flashWrong = false
             round += 1
             numbers.shuffle()
             next = 1

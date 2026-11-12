@@ -37,7 +37,7 @@ enum CrazyTheme {
     static let pillText = dynamic(light: 0xFFFFFF, dark: 0x1C0F0F)
 
     /// Builds a color that switches automatically with light / dark mode.
-    private static func dynamic(light: UInt32, dark: UInt32) -> Color {
+    static func dynamic(light: UInt32, dark: UInt32) -> Color {
         Color(UIColor { traits in
             UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
         })
