@@ -4,10 +4,11 @@
 
 # RagebaitClock
 
-**The alarm clock that actually wakes you up.**
+**The alarm clock that actually wakes you UP.**
 
 A complete iOS clock app — alarms, world clock, stopwatch and timers — with a
-**Crazy Mode** that won't stop ringing until you beat a random wake-up mini-game.
+**Crazy Mode** that won't stop ringing until you beat one of **7 random wake-up
+mini-games**.
 
 <p>
   <img alt="iOS 26.5+" src="https://img.shields.io/badge/iOS-26.5%2B-000000?style=for-the-badge&logo=apple&logoColor=white" />
@@ -43,6 +44,8 @@ mission. It might make you a little angry. You'll also be on time.
   or **your own ringtone**
 - **Crazy Mode is on by default** for every new alarm, so the app does its job
   out of the box (it can be switched off per alarm)
+- Crazy alarms are easy to spot: their switch turns **orange** and carries a
+  small 3D **lightning bolt**, while normal alarms keep Apple's green switch
 - Rings through Silent mode and Focus using Apple's **AlarmKit**, with a Lock
   Screen and Dynamic Island alert
 - One-time alarms switch themselves off after you solve them, and stay in the
@@ -70,16 +73,22 @@ mission. It might make you a little angry. You'll also be on time.
 
 ## Wake-up missions
 
-When a Crazy alarm rings, one mission is picked **at random** so your brain
-can't memorize the routine.
+When a Crazy alarm rings, one of **seven missions** is picked **at random**, so
+your brain can't memorize the routine. Every mission demands a **perfect
+streak** — one mistake and your progress resets.
 
-| Mission | What you have to do | Why it wakes you up |
+| Mission | What you have to do | One mistake… |
 | :-- | :-- | :-- |
-| **Spot the STOP** | Find the one correctly-spelled **STOP** among 14 look-alikes (`STPO`, `5TOP`, `SOTP`…) and tap it **10 times**. Every tap reshuffles the board. | Forces you to actually *read* |
-| **Math Rush** | Solve **3 addition problems** on a keypad whose digits scramble into new positions every problem. | No muscle memory allowed |
-| **1 → 9, ×3** | Tap 1 through 9 in order across a shuffled grid — **three rounds in a row**. One wrong tap resets the round. | Needs focus *and* coordination |
+| **Spot the STOP** | Find the one correctly spelled **STOP** among 14 look-alikes (`STPO`, `5TOP`, `SOTP`…) and tap it **10 times in a row**. Every tap reshuffles the board. | Resets the count to 0 |
+| **Math Rush** | Solve **3 addition problems in a row** on a keypad whose digits scramble into new positions every time. | Resets the streak and deals a new problem |
+| **1 to 9, Three Times** | Tap 1 through 9 in order across a shuffled grid, **three rounds in a row**. | Sends you back to round 1 |
+| **Type the Sentence** | Type a random **~30-word sentence** exactly. It's **case-sensitive**, with surprise capitals to catch skimmers. Autocorrect is off and pasting is blocked. | Turns the word red and blocks progress until fixed |
+| **Color Trap** | The word "RED" appears in blue ink. Tap the **ink color**, not the word, **10 times in a row**, with **3.5 seconds** per card. After 5, the answer buttons start using misleading colors too. | A wrong tap or a timeout resets the streak |
+| **Memory Grid** | Tiles flash on a 4×4 grid; tap the ones that lit up. 3 rounds of 4, 5 and 6 tiles, with the flash shrinking from **1.2 s to 0.8 s**. | Shows what you missed and deals a new pattern |
+| **Tilt Maze** | Tilt the phone to roll a ball through a fresh **7×10 maze** into the glowing goal, past **6 trap holes**. | Falling in sends the ball back to the start |
 
-More missions are on the way — see the Roadmap below.
+Each game is designed to take roughly 30–90 seconds when you're properly awake —
+and a lot longer when you're not.
 
 ---
 
@@ -140,6 +149,7 @@ flowchart TD
 | **UI** | SwiftUI · `@Observable` · `TabView` · `fullScreenCover` |
 | **Alarms & timers** | AlarmKit (`AlarmManager`, relative + fixed schedules) |
 | **Lock Screen / Dynamic Island** | ActivityKit · WidgetKit Live Activity extension |
+| **Tilt Maze** | Core Motion (device motion) · SwiftUI `Canvas` + `TimelineView` at 60 fps |
 | **Buttons on the alert** | App Intents (`LiveActivityIntent`) |
 | **Audio** | AVFoundation (`AVAudioPlayer`, `AVAudioFile` conversion) |
 | **Storage** | `UserDefaults` + `Codable` — no account, no server |
@@ -157,14 +167,18 @@ RagebaitClock/
 │   │
 │   ├── AlarmStore.swift              # Source of truth · AlarmKit scheduling · mission lock
 │   ├── WakeAlarm.swift               # Alarm model · next / most-recent fire dates
-│   ├── AlarmView.swift               # Alarm list
+│   ├── AlarmView.swift               # Alarm list · lightning-bolt crazy switch
 │   ├── AddAlarmView.swift            # Create / edit alarm · Crazy Mode card
 │   │
-│   ├── CrazyMode.swift               # Mission picker + full-screen mission view
+│   ├── CrazyMode.swift               # Random mission picker + full-screen mission view
 │   ├── CrazyTheme.swift              # Light/dark palette for missions
 │   ├── TapMovingButtonMission.swift  # Spot the STOP
 │   ├── MathMission.swift             # Math Rush
-│   ├── TapInOrderMission.swift       # 1 → 9, ×3
+│   ├── TapInOrderMission.swift       # 1 to 9, Three Times
+│   ├── TypeSentenceMission.swift     # Type the Sentence
+│   ├── ColorTrapMission.swift        # Color Trap
+│   ├── MemoryGridMission.swift       # Memory Grid
+│   ├── TiltMazeMission.swift         # Tilt Maze (maze generator, physics, renderer)
 │   │
 │   ├── AlarmSound.swift              # Tones · custom ringtone import · picker
 │   ├── SoundPlayer.swift             # Previews + in-app looping
@@ -202,7 +216,8 @@ open RagebaitClock.xcodeproj
 **Quick test:** create an alarm 2 minutes ahead (Crazy Mode is on by default),
 let it ring, swipe the app away, then reopen it — you should land straight in
 the mission. Long-press any crazy alarm in the list → **Preview Crazy Mode** to
-try a mission without waiting.
+try a random mission without waiting (previews have a close button; real alarms
+don't).
 
 ---
 
@@ -211,8 +226,8 @@ try a mission without waiting.
 ### Add a new wake-up mission
 1. Create a SwiftUI view that takes `let onComplete: () -> Void` and calls it
    when the player wins. Use `CrazyTheme` colors so it works in dark mode.
-2. In `CrazyMode.swift`, add a case to `WakeMissionKind`, plus its
-   `instruction` text and its view in `view(onComplete:)`.
+2. In `CrazyMode.swift`, add a case to `WakeMissionKind`, plus its `title`,
+   `systemImage`, `instruction` text and its view in `view(onComplete:)`.
 
 That's it — the random picker includes it automatically.
 
@@ -226,11 +241,12 @@ That's it — the random picker includes it automatically.
 ## Roadmap
 
 - [x] Alarms, world clock, stopwatch, timers
-- [x] Crazy Mode with 3 random missions
+- [x] Crazy Mode with 7 random missions
+- [x] Perfect-streak rules: one mistake resets progress
 - [x] Force-quit-proof mission lock
 - [x] Full dark mode support
 - [x] Bold ringtones + import your own
-- [ ] More missions — type-the-sentence, shake-the-phone, memory match, scan-a-barcode…
+- [ ] More missions — Walk It Off (step counter), Scan the Barcode, Simon Sequence…
 - [ ] Difficulty levels per alarm
 - [ ] Wake-up streaks & stats
 - [ ] Home Screen widget for the next alarm
@@ -241,7 +257,8 @@ That's it — the random picker includes it automatically.
 
 RagebaitClock collects **no data**. There are no accounts, no analytics and no
 network requests — your alarms, cities, timers and ringtones never leave your
-iPhone.
+iPhone. Tilt Maze reads the motion sensor only while the game is on screen, and
+that data is never stored or sent anywhere.
 
 ---
 
