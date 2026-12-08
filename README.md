@@ -1,206 +1,190 @@
-<div align="center">
-
-<img src="RagebaitClock/Assets.xcassets/AppIcon.appiconset/logo.png" alt="RagebaitClock app icon" width="128" height="128" />
-
 # RagebaitClock
 
-**The alarm clock that actually wakes you UP.**
+**The alarm that actually wakes you.**
 
-A complete iOS clock app — alarms, world clock, stopwatch and timers — with a
-**Crazy Mode** that won't stop ringing until you beat one of **7 random wake-up
-mini-games**.
+RagebaitClock is an iOS clock app built in SwiftUI. It does everything a normal clock app does, and it adds **Crazy Mode**: an alarm you can only turn off by winning a random mini-game.
 
-<p>
-  <img alt="iOS 26.5+" src="https://img.shields.io/badge/iOS-26.5%2B-000000?style=for-the-badge&logo=apple&logoColor=white" />
-  <img alt="Swift" src="https://img.shields.io/badge/Swift-F05138?style=for-the-badge&logo=swift&logoColor=white" />
-  <img alt="SwiftUI" src="https://img.shields.io/badge/SwiftUI-0A84FF?style=for-the-badge&logo=swift&logoColor=white" />
-  <img alt="AlarmKit" src="https://img.shields.io/badge/AlarmKit-FF9500?style=for-the-badge&logo=apple&logoColor=white" />
-  <img alt="Version 1.1" src="https://img.shields.io/badge/version-1.1-34C759?style=for-the-badge" />
-</p>
+[Download on the App Store](https://apps.apple.com/us/app/ragebaitclock-wake-up-alarm/id6815958242)
 
-</div>
+CSC 680 Final Project, San Francisco State University, Fall 2026
 
 ---
 
-## Why RagebaitClock?
+## Team
 
-Snooze buttons are too easy. Half-asleep you will tap *Stop*, roll over, and
-wake up an hour late.
-
-RagebaitClock fixes that. Turn on **Crazy Mode** and, when the alarm rings, the
-whole app turns into a wake-up challenge. Closing the app, force-quitting it or
-flipping the alarm off doesn't work — the **only** way out is to finish the
-mission. It might make you a little angry. You'll also be on time.
-
-*Irritating for ten seconds. Awake — and on time — for the rest of the day.*
+| Name | Role |
+| :-- | :-- |
+| Daivik Domadiya | Solo developer: design, development, testing, App Store release |
 
 ---
 
-## Features
+## Why I built this
 
-### Alarms — with Crazy Mode
+I kept seeing the same thing in myself and the people around me. People who oversleep don't miss their alarm. They turn it off half asleep and go back to bed. Every alarm app makes that one tap too easy.
 
-- Repeat on any days of the week, add labels, and pick from **17 built-in tones**
-  or **your own ringtone**
-- **Crazy Mode is on by default** for every new alarm, so the app does its job
-  out of the box (it can be switched off per alarm)
-- Crazy alarms are easy to spot: their switch turns **orange** and carries a
-  small 3D **lightning bolt**, while normal alarms keep Apple's green switch
-- Rings through Silent mode and Focus using Apple's **AlarmKit**, with a Lock
-  Screen and Dynamic Island alert
-- One-time alarms switch themselves off after you solve them, and stay in the
-  list as history — just like the stock Clock app
+As a student, Resident Assistant and Student Lead at the campus rec center, I have early classes, early shifts and late nights, and being late has real consequences. I wanted an alarm that makes you prove you're awake before it goes quiet.
 
-### World Clock
-- **173 hand-picked cities** — find your actual city, not just one city per
-  time zone (e.g. Ahmedabad and Surat, not only "Kolkata")
-- Live-updating times for every city you add
+The idea is simple:
 
-### Stopwatch
-- Lap tracking with a swipeable **digital ↔ analog** clock face
-- Date-based timing, so it stays accurate across tab switches and redraws
+- **It shouldn't be hard, it should be awake-hard.** Each game takes under a minute and needs no skill, only an awake brain.
+- **You don't get to choose.** The game is random every time, so half-asleep muscle memory can't learn a routine.
+- **No escape hatches.** No snooze, and no closing the app to stop it.
 
-### Timers
-- Run multiple timers at once, with reusable **Recents**
-- Backed by real AlarmKit timers — live countdown in the **Dynamic Island** and
-  on the Lock Screen, and they ring even when the app is closed
+It might be irritating for ten seconds. After that you're awake and on time, and that's the point.
 
-### Dark mode, done properly
-- The entire app — including every crazy-mode game — has its own light and dark
-  palette, tuned for readability at 6 a.m.
+This was also my first time using Swift, SwiftUI and Xcode. I wanted to take one idea all the way from a blank project to a real app on the App Store that strangers can download.
 
 ---
 
-## Wake-up missions
+## Proposal
 
-When a Crazy alarm rings, one of **seven missions** is picked **at random**, so
-your brain can't memorize the routine. Every mission demands a **perfect
-streak** — one mistake and your progress resets.
+**Problem:** Standard alarms are too easy to dismiss while half asleep, so heavy sleepers turn them off without waking up.
 
-| Mission | What you have to do | One mistake… |
+**Solution:** A full replacement for the built-in Clock app, with an optional Crazy Mode. When a Crazy alarm rings, the screen is taken over by a random mini-game. The alarm only stops after you win it.
+
+### Must-have features
+
+| Feature | Description | Status |
 | :-- | :-- | :-- |
-| **Spot the STOP** | Find the one correctly spelled **STOP** among 14 look-alikes (`STPO`, `5TOP`, `SOTP`…) and tap it **10 times in a row**. Every tap reshuffles the board. | Resets the count to 0 |
-| **Math Rush** | Solve **3 addition problems in a row** on a keypad whose digits scramble into new positions every time. | Resets the streak and deals a new problem |
-| **1 to 9, Three Times** | Tap 1 through 9 in order across a shuffled grid, **three rounds in a row**. | Sends you back to round 1 |
-| **Type the Sentence** | Type a random **~30-word sentence** exactly. It's **case-sensitive**, with surprise capitals to catch skimmers. Autocorrect is off and pasting is blocked. | Turns the word red and blocks progress until fixed |
-| **Color Trap** | The word "RED" appears in blue ink. Tap the **ink color**, not the word, **10 times in a row**, with **3.5 seconds** per card. After 5, the answer buttons start using misleading colors too. | A wrong tap or a timeout resets the streak |
-| **Memory Grid** | Tiles flash on a 4×4 grid; tap the ones that lit up. 3 rounds of 4, 5 and 6 tiles, with the flash shrinking from **1.2 s to 0.8 s**. | Shows what you missed and deals a new pattern |
-| **Tilt Maze** | Tilt the phone to roll a ball through a fresh **7×10 maze** into the glowing goal, past **6 trap holes**. | Falling in sends the ball back to the start |
+| Alarms | Create, edit, delete and toggle alarms, with repeat days and labels | Done |
+| Crazy Mode | Per-alarm switch. A ringing Crazy alarm opens a full-screen mission with no close button | Done |
+| Random wake-up games | A random game is picked every time the alarm rings | Done (7 games) |
+| Escape-proof alarms | Force-quitting or restarting the phone does not cancel a Crazy alarm. It keeps ringing until the game is won | Done |
+| Timer | Countdown timer with Lock Screen and Dynamic Island Live Activity | Done |
+| Stopwatch | Start, stop, laps, reset | Done |
+| World Clock | Add cities and see their local time (173 cities) | Done |
+| Alarm sounds | Bundled loud ringtones, plus importing your own | Done |
+| Dark mode | Full light and dark mode support, including every game | Done |
 
-Each game is designed to take roughly 30–90 seconds when you're properly awake —
-and a lot longer when you're not.
+### Nice-to-have features
+
+| Feature | Status |
+| :-- | :-- |
+| Practice mode: preview any game from the alarm list without waiting for an alarm | Done |
+| Custom lightning-bolt toggle for Crazy alarms | Done |
+| Redesigned Dynamic Island and Live Activity | Planned |
+| Timer and stopwatch that survive force-quit, like Apple Clock | Planned |
+| Alarm list sorted by time regardless of on/off | Planned |
+| Physical games: Walk It Off (step counter), Scan the Barcode (camera) | Planned |
+| Simon Sequence memory game | Planned |
 
 ---
 
-## How Crazy Mode stays inescapable
+## The wake-up games
+
+Every game requires a perfect streak. One mistake resets your progress, so you can't stumble through it half asleep.
+
+| Game | What you do |
+| :-- | :-- |
+| Spot the STOP | Tap the real STOP button while it jumps to a new spot after every tap, surrounded by decoys |
+| Math Rush | Solve a run of quick arithmetic problems |
+| 1 to 9, Three Times | Tap scattered numbers 1 through 9 in order, three times |
+| Type the Sentence | Type a long sentence exactly, with no typos |
+| Color Trap | A color word is shown in a different ink color. Tap the ink, not the word, ten in a row |
+| Memory Grid | Memorize a pattern of tiles, then repeat it |
+| Tilt Maze | Tilt your phone to roll a ball through a maze while avoiding holes |
+
+---
+
+## Wireframes
+
+Main flow: Crazy Mode
 
 ```mermaid
-flowchart TD
-    A([Crazy alarm rings]) --> B["Mission marked as owed<br/>(saved to disk)"]
-    B --> C{"What does the user do?"}
-    C -->|Taps Stop on Lock Screen| D[App opens into the mission]
-    C -->|Force-quits the app| E[iOS re-rings every minute<br/>for up to 1 hour]
-    C -->|Ignores it| E
-    E --> D
-    D --> F{Mission solved?}
-    F -->|No| G["App stays locked:<br/>no toggle, edit or delete<br/>alarm sound keeps looping"]
-    G --> F
-    F -->|Yes| H([Alarm stops · nags cancelled<br/>one-time alarm switches off])
+flowchart LR
+    A[Alarm list] --> B[Add alarm<br/>Crazy Mode on]
+    B --> C[Alarm rings]
+    C --> D[Full-screen<br/>random game]
+    D -->|Mistake| D
+    D -->|Win| E[Alarm stops]
+    C -->|Force-quit app| C
 ```
 
-1. **The debt is saved instantly.** The moment a crazy alarm rings, "mission
-   owed" is written to disk — force-quitting, swiping the app away or rebooting
-   doesn't clear it.
-2. **The app checks the clock on every launch.** Even if the app wasn't running
-   when the alarm went off, it works out that a crazy alarm rang and wasn't
-   solved, and opens straight into the mission before the alarm list is shown.
-3. **The alarm is locked.** While a mission is owed, that alarm can't be
-   switched off, edited or deleted.
-4. **iOS keeps nagging.** A burst of one-off follow-up alarms (one per minute,
-   for up to an hour) is scheduled with AlarmKit, so the phone keeps ringing
-   even if the app is killed.
-5. **The app itself keeps ringing.** The mission screen loops the alarm sound
-   in-app — through the silent switch — until you're done.
+Key screens
+
+```
++---------------------+   +---------------------+   +---------------------+
+| Alarms           +  |   | New Alarm           |   |  CRAZY MODE         |
+|                     |   |                     |   |                     |
+| 6:30 AM    [ZAP on] |   |     06 : 30  AM     |   |  Color Trap   4/10  |
+| Class               |   |                     |   |                     |
+|                     |   | Repeat    Weekdays  |   |       BLUE          |
+| 7:45 AM    [ off ]  |   | Label     Class     |   |   (shown in red)    |
+| Shift               |   | Sound     Klaxon    |   |                     |
+|                     |   |                     |   |  [Red]   [Blue]     |
+| 9:00 AM    [ZAP on] |   | Crazy Mode  [ZAP]   |   |  [Green] [Yellow]   |
+| Weekend             |   |                     |   |                     |
+|---------------------|   |                     |   |  No close button.   |
+| Alarm World Stop Tmr|   | [Cancel]    [Save]  |   |  Win to stop.       |
++---------------------+   +---------------------+   +---------------------+
+   Alarm list                Add / edit alarm          Crazy Mode takeover
+```
 
 ---
 
-## Ringtones
+## Work estimates and ownership
 
-| Bold & Loud | Classic | Your own |
-| :-- | :-- | :-- |
-| SOS · Ambulance · Police · Air Raid · Fire Alarm · Klaxon · Red Alert · Buzzer · Rapid Beeper · Siren | Default · Radar · Beep · Pulse · Chime · Bells · Waves · Cosmic | Import **any audio file** (mp3, m4a, wav…) from Files |
+Solo project, so every feature is owned by Daivik Domadiya.
 
-- Tap any tone to preview it for **15 seconds**; switching tones or leaving the
-  screen stops it instantly.
-- Imported ringtones are converted on-device and trimmed to **30 seconds** —
-  the iOS limit for alarm sounds.
+| Feature | Estimate (hours) |
+| :-- | --: |
+| Project setup, Git, learning SwiftUI and Xcode | 10 |
+| Alarm list, add/edit alarm, persistence | 12 |
+| Alarm scheduling with AlarmKit | 10 |
+| Crazy Mode takeover and random game picker | 6 |
+| Seven wake-up games | 24 |
+| Escape-proof lock (force-quit and restart) | 8 |
+| Timer, stopwatch, world clock | 12 |
+| Live Activity and Dynamic Island | 6 |
+| Sounds and ringtone import | 5 |
+| Dark mode and UI polish | 6 |
+| Testing, bug fixing, App Store submission | 12 |
+| **Total** | **111** |
 
-> **Known iOS limitation:** AlarmKit currently can't play sounds saved by the
-> app at runtime (Apple has acknowledged this as a bug). Until it's fixed, an
-> imported ringtone may play as the default tone on the Lock Screen — it still
-> plays on the in-app mission screen. Bundled tones aren't affected.
+---
+
+## Key decisions and thought process
+
+- **Random games, not user-picked.** If you can choose, you'll pick the easiest one and learn to do it asleep. Randomness keeps your brain guessing.
+- **Simple games, strict rules.** The games are easy but need a perfect streak. The goal is to wake you up, not to frustrate you.
+- **Closing every loophole.** Beta testers found that force-quitting the app stopped the alarm. I added a "mission owed" lock. If the app is killed, follow-up alarms keep firing every minute until the game is won. These are capped at 60 to stay within the system's alarm limit.
+- **Crazy Mode on by default.** That's the reason the app exists, but it can still be turned off for any alarm.
+- **Every maze is solvable.** Tilt Maze places its trap holes randomly and then runs a breadth-first search to guarantee a path still exists.
+- **Privacy first.** No accounts, no server, no ads, no analytics. Everything is stored on the device. The motion sensor is only used while Tilt Maze is on screen.
+- **Ship early, then iterate.** Version 1.0 went to the App Store with the core idea. Version 1.1 added four new games, dark mode and the escape-proof lock, based on real feedback from friends who tried to break it.
 
 ---
 
 ## Built with
 
-| | |
+| Area | Technology |
 | :-- | :-- |
-| **UI** | SwiftUI · `@Observable` · `TabView` · `fullScreenCover` |
-| **Alarms & timers** | AlarmKit (`AlarmManager`, relative + fixed schedules) |
-| **Lock Screen / Dynamic Island** | ActivityKit · WidgetKit Live Activity extension |
-| **Tilt Maze** | Core Motion (device motion) · SwiftUI `Canvas` + `TimelineView` at 60 fps |
-| **Buttons on the alert** | App Intents (`LiveActivityIntent`) |
-| **Audio** | AVFoundation (`AVAudioPlayer`, `AVAudioFile` conversion) |
-| **Storage** | `UserDefaults` + `Codable` — no account, no server |
-| **Concurrency** | Swift Concurrency, `MainActor`-isolated by default |
+| UI | SwiftUI, `@Observable`, Canvas and TimelineView for Tilt Maze |
+| Alarms and timers | AlarmKit |
+| Lock Screen and Dynamic Island | ActivityKit, WidgetKit Live Activity extension |
+| Alarm buttons | App Intents |
+| Audio | AVFoundation |
+| Motion | Core Motion |
+| Storage | UserDefaults with Codable, on-device only |
+
+Apple frameworks only. No third-party packages.
 
 ---
 
-## Project structure
+## Timeline
 
-```
-RagebaitClock/
-├── RagebaitClock/                    # The app
-│   ├── RagebaitClockApp.swift        # Entry point, injects AlarmStore
-│   ├── ContentView.swift             # Tabs + crazy-mode takeover
-│   │
-│   ├── AlarmStore.swift              # Source of truth · AlarmKit scheduling · mission lock
-│   ├── WakeAlarm.swift               # Alarm model · next / most-recent fire dates
-│   ├── AlarmView.swift               # Alarm list · lightning-bolt crazy switch
-│   ├── AddAlarmView.swift            # Create / edit alarm · Crazy Mode card
-│   │
-│   ├── CrazyMode.swift               # Random mission picker + full-screen mission view
-│   ├── CrazyTheme.swift              # Light/dark palette for missions
-│   ├── TapMovingButtonMission.swift  # Spot the STOP
-│   ├── MathMission.swift             # Math Rush
-│   ├── TapInOrderMission.swift       # 1 to 9, Three Times
-│   ├── TypeSentenceMission.swift     # Type the Sentence
-│   ├── ColorTrapMission.swift        # Color Trap
-│   ├── MemoryGridMission.swift       # Memory Grid
-│   ├── TiltMazeMission.swift         # Tilt Maze (maze generator, physics, renderer)
-│   │
-│   ├── AlarmSound.swift              # Tones · custom ringtone import · picker
-│   ├── SoundPlayer.swift             # Previews + in-app looping
-│   ├── Sounds/                       # Bundled .wav tones
-│   │
-│   ├── WorldClockView.swift          # World clock
-│   ├── WorldCities.swift             # 173-city dataset
-│   ├── StopwatchView.swift           # Stopwatch
-│   ├── TimersView.swift              # Timers
-│   ├── TimeFormatting.swift
-│   ├── OpenRagebaitAppIntent.swift   # "Open" button on the alarm alert
-│   └── RagebaitAlarmMetadata.swift   # Shared with the widget
-│
-└── RagebaitClockWidget/              # Live Activity (Lock Screen + Dynamic Island)
-```
+| When | Milestone |
+| :-- | :-- |
+| Fall 2026 | First time opening Xcode. Project set up on GitHub |
+| October 2026 | Version 1.0 submitted, through Apple's review questions and an age-rating fix, then approved on the App Store |
+| November 2026 | Version 1.1: four new games, dark mode, escape-proof lock, new ringtones. Approved November 13 |
+| Next | Dynamic Island redesign, timer fixes, more games |
 
 ---
 
-## Getting started
+## Running the project
 
-**Requirements:** a Mac with **Xcode 26**, and an **iPhone on iOS 26.5+**.
-AlarmKit needs a real device — alarms don't ring properly in the Simulator.
+Requirements: a Mac with Xcode 26 and an iPhone on iOS 26.5 or later. AlarmKit alarms need a real device and don't ring properly in the Simulator.
 
 ```bash
 git clone https://github.com/daicikd/RagebaitClock.git
@@ -208,64 +192,18 @@ cd RagebaitClock
 open RagebaitClock.xcodeproj
 ```
 
-1. Select the **RagebaitClock** scheme and your iPhone at the top of Xcode.
-2. Under **Signing & Capabilities**, pick your own team for both the app and
-   the `RagebaitClockWidgetExtension` target.
-3. Press **▶** and allow alarm access when prompted.
-
-**Quick test:** create an alarm 2 minutes ahead (Crazy Mode is on by default),
-let it ring, swipe the app away, then reopen it — you should land straight in
-the mission. Long-press any crazy alarm in the list → **Preview Crazy Mode** to
-try a random mission without waiting (previews have a close button; real alarms
-don't).
+Select the RagebaitClock scheme and your iPhone, then press Run. To try a game without waiting for an alarm, long-press any Crazy alarm and choose Preview Crazy Mode.
 
 ---
 
-## Extending the app
+## What I learned
 
-### Add a new wake-up mission
-1. Create a SwiftUI view that takes `let onComplete: () -> Void` and calls it
-   when the player wins. Use `CrazyTheme` colors so it works in dark mode.
-2. In `CrazyMode.swift`, add a case to `WakeMissionKind`, plus its `title`,
-   `systemImage`, `instruction` text and its view in `view(onComplete:)`.
-
-That's it — the random picker includes it automatically.
-
-### Add a bundled ringtone
-1. Drop a `.wav` / `.caf` file (**30 seconds or less**) into `RagebaitClock/Sounds/`.
-2. Add its file name (without extension) to `AlarmSound.bold` or
-   `AlarmSound.classic` — and to `displayName` if it needs spaces.
+- **Users always find the shortcut.** Building something people can't cheat taught me more about edge cases than anything else.
+- **An alarm that fails once is useless.** Reliability matters more than features.
+- **Shipping is its own skill.** Signing, App Store review, privacy labels and age ratings were as much work as some features.
 
 ---
 
-## Roadmap
+## Attribution
 
-- [x] Alarms, world clock, stopwatch, timers
-- [x] Crazy Mode with 7 random missions
-- [x] Perfect-streak rules: one mistake resets progress
-- [x] Force-quit-proof mission lock
-- [x] Full dark mode support
-- [x] Bold ringtones + import your own
-- [ ] More missions — Walk It Off (step counter), Scan the Barcode, Simon Sequence…
-- [ ] Difficulty levels per alarm
-- [ ] Wake-up streaks & stats
-- [ ] Home Screen widget for the next alarm
-
----
-
-## Privacy
-
-RagebaitClock collects **no data**. There are no accounts, no analytics and no
-network requests — your alarms, cities, timers and ringtones never leave your
-iPhone. Tilt Maze reads the motion sensor only while the game is on screen, and
-that data is never stored or sent anywhere.
-
----
-
-<div align="center">
-
-Built with SwiftUI by **[Daivik Domadiya](https://github.com/daicikd)** — CS @ San Francisco State University.
-
-*Set it. Rage at it. Wake up anyway.*
-
-</div>
+Designed and built by Daivik Domadiya. I used Claude (Anthropic) as an assistant for brainstorming, debugging and code review. I applied, tested and committed every change myself in Xcode. No tutorials were followed as the basis for the app.
