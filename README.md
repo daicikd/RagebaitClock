@@ -100,25 +100,39 @@ flowchart LR
     C -->|Force-quit app| C
 ```
 
-Key screens
+Wireframes for every must-have screen, designed in Figma.
 
-```
-+---------------------+   +---------------------+   +---------------------+
-| Alarms           +  |   | New Alarm           |   |  CRAZY MODE         |
-|                     |   |                     |   |                     |
-| 6:30 AM    [ZAP on] |   |     06 : 30  AM     |   |  Color Trap   4/10  |
-| Class               |   |                     |   |                     |
-|                     |   | Repeat    Weekdays  |   |       BLUE          |
-| 7:45 AM    [ off ]  |   | Label     Class     |   |   (shown in red)    |
-| Shift               |   | Sound     Klaxon    |   |                     |
-|                     |   |                     |   |  [Red]   [Blue]     |
-| 9:00 AM    [ZAP on] |   | Crazy Mode  [ZAP]   |   |  [Green] [Yellow]   |
-| Weekend             |   |                     |   |                     |
-|---------------------|   |                     |   |  No close button.   |
-| Alarm World Stop Tmr|   | [Cancel]    [Save]  |   |  Win to stop.       |
-+---------------------+   +---------------------+   +---------------------+
-   Alarm list                Add / edit alarm          Crazy Mode takeover
-```
+### Clock screens
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/wireframes/01-alarms.png" width="200"><br>Alarms</td>
+    <td align="center"><img src="docs/wireframes/02-edit-alarm.png" width="200"><br>Edit Alarm (Crazy Mode)</td>
+    <td align="center"><img src="docs/wireframes/03-world-clock.png" width="200"><br>World Clock</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/wireframes/04-stopwatch.png" width="200"><br>Stopwatch</td>
+    <td align="center"><img src="docs/wireframes/05-timers.png" width="200"><br>Timers</td>
+    <td align="center"><img src="docs/wireframes/06-new-timer.png" width="200"><br>New Timer</td>
+  </tr>
+</table>
+
+### Crazy Mode games
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/wireframes/07-spot-the-stop.png" width="200"><br>Spot the STOP</td>
+    <td align="center"><img src="docs/wireframes/08-math-rush.png" width="200"><br>Math Rush</td>
+    <td align="center"><img src="docs/wireframes/09-one-to-nine.png" width="200"><br>1 to 9, Three Times</td>
+    <td align="center"><img src="docs/wireframes/10-type-the-sentence.png" width="200"><br>Type the Sentence</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/wireframes/11-color-trap.png" width="200"><br>Color Trap</td>
+    <td align="center"><img src="docs/wireframes/12-memory-grid.png" width="200"><br>Memory Grid</td>
+    <td align="center"><img src="docs/wireframes/13-tilt-maze.png" width="200"><br>Tilt Maze</td>
+    <td></td>
+  </tr>
+</table>
 
 ---
 
@@ -166,6 +180,7 @@ Solo project, so every feature is owned by Daivik Domadiya.
 | Audio | AVFoundation |
 | Motion | Core Motion |
 | Storage | UserDefaults with Codable, on-device only |
+| Design | Figma (wireframes and App Store assets) |
 
 Apple frameworks only. No third-party packages.
 
